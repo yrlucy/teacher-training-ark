@@ -231,6 +231,15 @@ footer{margin-top:24px}
 @media (max-width:880px) and (min-width:701px){.intro{grid-template-columns:minmax(0,1fr) minmax(0,200px)}.metrics{grid-template-columns:repeat(2,1fr)}}
 @media (max-width:700px){.shell{display:block}aside{padding:10px 12px}.brand{padding:3px 4px 8px}.topbar{min-height:35px;padding:7px 12px}main{padding:12px}.intro{display:grid;grid-template-columns:minmax(0,1fr);gap:0}.intro-content{padding:16px}.intro .ark-visual{max-height:none}.intro .ark-visual img{width:100%;height:auto;max-height:240px}.intro h1{font-size:24px}.intro .outline{padding:7px 10px}.metrics{gap:8px;margin:11px 0 17px}.metric{min-height:63px;padding:10px 8px}.metric b{font-size:24px}.metric small{font-size:12px}.section-head{margin:15px 0 9px}.filters{padding:10px;gap:8px}.course{padding:14px}.intro.compact{padding:15px;min-height:0}}
 
+
+/* Search works on compact displays; long lists use pagination. */
+.workspace,.filters,.filters label,.filters input,.filters select{min-width:0;max-width:100%}
+.filters{grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr))}
+.filters .searchbox{grid-column:span 2}
+.sync-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:13px;margin:12px 0 16px}
+.sync-bar a{display:inline-block;padding:9px 12px;border-radius:8px;text-decoration:none;white-space:nowrap}
+.pagination{justify-content:center;margin:16px 0}
+@media(max-width:700px){.filters .searchbox{grid-column:1/-1}}
 </style>
 </head>
 <body>
@@ -251,7 +260,7 @@ footer{margin-top:24px}
 <div class="workspace">
 <header class="topbar">
   <span>教師專業發展 / 研習資訊</span>
-  <div class="top-links"><a href="https://pads.moe.edu.tw/" target="_blank" rel="noopener">教育部方舟計畫</a><a href="https://www4.inservice.edu.tw/" target="_blank" rel="noopener">全教網</a></div>
+  <div class="top-links"><a href="https://pads.moe.edu.tw/" target="_blank" rel="noopener">教育部方舟計畫</a><a href="https://www2.inservice.edu.tw/NAPP/OpenQuery.aspx" target="_blank" rel="noopener">全教網</a></div>
 </header>
 <main>
   <section class="intro" id="intro">
@@ -263,13 +272,14 @@ footer{margin-top:24px}
   <section id="course-view">
     <div class="section-head"><div><h2 id="list-title">全部研習</h2><div id="count" class="muted"></div></div><div class="toolbar"><button id="clear" class="subtle">清除篩選</button><button id="export" class="subtle">匯出 CSV</button></div></div>
     <div class="filters">
-      <label class="searchbox"><span>關鍵字搜尋</span><input id="search" placeholder="研習名稱、單位、代碼"></label>
+      <label class="searchbox"><span>站內已同步課程搜尋</span><input id="search" placeholder="研習名稱、單位、代碼"></label>
       <label>教育階段<select id="audience"><option value="">全部</option><option>高中</option><option>國中</option><option>國小</option><option>中小學</option><option>各級</option><option>待確認</option></select></label>
       <label>地區<select id="city"><option value="">不限</option></select></label>
       <label>報名狀態<select id="status"><option value="active">未截止／待確認</option><option value="upcoming">截止日未到</option><option value="soon">3天內截止</option><option value="unknown">報名待確認</option><option value="past">已截止／結束</option><option value="all">含歷史研習</option></select></label>
       <label>排序<select id="sort"><option value="date">近期研習優先</option><option value="new">最新發現</option><option value="deadline">報名截止</option></select></label>
     </div>
-    <div id="cards" class="cards"></div>
+    <div class="sync-bar"><span id="sync-summary"></span><a class="primary" href="https://www2.inservice.edu.tw/NAPP/OpenQuery.aspx" target="_blank" rel="noopener">全教網即時查詢 ↗</a></div>
+    <div id="cards" class="cards"></div><div id="pagination" class="toolbar pagination"></div>
   </section>
   <section id="calendar-view" hidden>
     <div class="section-head"><h2>研習行事曆</h2><div class="month-control"><button id="prev" aria-label="上個月">‹</button><strong id="month"></strong><button id="next" aria-label="下個月">›</button></div></div>
@@ -277,10 +287,10 @@ footer{margin-top:24px}
     <div id="calendar"></div><h3>日期待確認</h3><div id="unknown-dates" class="cards"></div>
   </section>
   <section id="source-view" hidden>
-    <h2>搜尋來源與更新紀錄</h2><div id="notice" class="notice" role="status"></div><p class="muted">連線成功不代表已涵蓋所有公告。全教網互動式查詢待驗證。</p><div id="sources"></div>
+    <h2>搜尋來源與更新紀錄</h2><div id="notice" class="notice" role="status"></div><p class="muted">連線成功不代表已涵蓋所有公告。詳列各關鍵字官網筆數與實際讀取筆數；未完整同步時不代表沒有研習。</p><div id="sources"></div>
     <h2>追蹤關鍵字</h2><div id="keyword-list"></div>
   </section>
-  <footer>資訊以原始公告及報名頁面為準。收藏儲存在此瀏覽器。 · 介面 V4</footer>
+  <footer>資訊以原始公告及報名頁面為準。收藏儲存在此瀏覽器。 · 介面 V5</footer>
 </main>
 </div>
 </div>
@@ -296,7 +306,7 @@ const dateParts=Object.fromEntries(parts.map(p=>[p.type,p.value]));
 const today=dateParts.year+'-'+dateParts.month+'-'+dateParts.day;
 const diff=date=>(Date.parse(date)-Date.parse(today))/86400000;
 const names=Object.fromEntries(D.topics.map(t=>[t.id,t.name]));
-let page='courses',topic='',saved;
+let page='courses',topic='',saved,offset=0;const perPage=24;
 try{saved=new Set(JSON.parse(localStorage.getItem('ark-saved')||'[]'))}catch{saved=new Set()}
 let month=new Date(today+'T00:00:00Z');month.setUTCDate(1);
 function state(c){
@@ -326,7 +336,7 @@ function statusMatch(c,s){
 }
 function filtered(){
   const q=$('search').value.trim().toLowerCase(),a=$('audience').value,city=$('city').value,s=$('status').value;
-  return D.courses.filter(c=>(page!=='saved'||saved.has(c.id))&&(!topic||c.topics.includes(topic))&&(!q||[c.title,c.organizer,c.code,c.note,...c.topics.map(t=>names[t])].join(' ').toLowerCase().includes(q))&&(!a||c.audience===a||(a==='高中'&&['中小學','各級'].includes(c.audience)))&&(!city||c.city===city)&&statusMatch(c,s))
+  return D.courses.filter(c=>(page!=='saved'||saved.has(c.id))&&(!topic||c.topics.includes(topic))&&(!q||[c.title,c.organizer,c.code].join(' ').toLowerCase().includes(q))&&(!a||c.audience===a||(a==='高中'&&['中小學','各級'].includes(c.audience)))&&(!city||c.city===city)&&statusMatch(c,s))
   .sort((a,b)=>{
     const rank=Number(!active(a))-Number(!active(b));if(rank)return rank;
     const k=$('sort').value;
@@ -348,7 +358,9 @@ function render(){
   $('heading').textContent=info[page][0];$('intro-copy').textContent=info[page][1];
   $('list-title').textContent=page==='saved'?'已收藏研習':page==='archive'?'歷史研習':names[topic]||'全部研習';
   $('count').textContent=list.length+' 筆符合條件'+(s==='active'?' · 已隱藏截止及結束研習':'');
-  $('cards').innerHTML=list.map(card).join('')||'<div class="empty"><strong>目前沒有符合條件的研習</strong><p>可調整搜尋條件，或等待下一次資料更新。</p><button class="subtle" data-action="reset">清除篩選</button></div>';
+  offset=Math.min(offset,Math.max(0,Math.ceil(list.length/perPage)-1));
+  $('pagination').innerHTML=list.length>perPage?'<button class="subtle" data-turn="-1" '+(offset===0?'disabled':'')+'>上一頁</button><span>'+ (offset+1)+' / '+Math.ceil(list.length/perPage)+' 頁</span><button class="subtle" data-turn="1" '+((offset+1)*perPage>=list.length?'disabled':'')+'>下一頁</button>':'';
+  $('cards').innerHTML=list.slice(offset*perPage,(offset+1)*perPage).map(card).join('')||'<div class="empty"><strong>目前沒有符合條件的研習</strong><p>站內沒有符合條件的已同步資料，不代表官網沒有。請使用上方全教網即時查詢。</p><button class="subtle" data-action="reset">清除篩選</button></div>';
   document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===page&&!b.hasAttribute('data-shortcut')));
   document.querySelectorAll('[data-topic]').forEach(b=>b.classList.toggle('active',page==='courses'&&b.dataset.topic===topic));
   $('course-view').hidden=!['courses','saved','archive'].includes(page);$('calendar-view').hidden=page!=='calendar';$('source-view').hidden=page!=='sources';
@@ -382,22 +394,28 @@ function detail(id){
 $('topics').innerHTML=[{id:'',name:'全部主題'},...D.topics].map(t=>'<button data-topic="'+esc(t.id)+'">'+esc(t.name)+'<span>'+D.courses.filter(c=>active(c)&&(!t.id||c.topics.includes(t.id))).length+'</span></button>').join('');
 $('city').innerHTML+=[...new Set(D.courses.map(c=>c.city).filter(Boolean))].sort().map(c=>'<option>'+esc(c)+'</option>').join('');
 $('notice').textContent=D.status.last_run?'最後嘗試更新：'+D.status.last_run+'｜'+D.status.note:'尚未啟用 GitHub 自動更新。已載入初始資料，不代表目前全部研習。';
+const officialCount=D.courses.filter(c=>c.official&&active(c)).length;
+const logs=(D.status.sources||[]).filter(x=>x.name.startsWith('全教網：'));
+const incomplete=logs.filter(x=>x.status!=='完整讀取').length;
+$('sync-summary').textContent='站內未截止／待確認的全教網課程 '+officialCount+' 筆。'+(logs.length?' 本次 '+logs.length+' 個關鍵字，'+incomplete+' 個未完整讀取。':' 尚未有新版全教網同步紀錄。')+' 此搜尋並非即時全網搜尋。';
 const update=D.status.last_run?'最後更新嘗試：'+D.status.last_run:'尚未進行自動更新';
 $('side-status').textContent=update;
 $('side-update').innerHTML='<strong>'+esc(update)+'</strong> · 每日 08:00、17:00 <button data-page="sources" data-shortcut>更新紀錄</button>';
 $('sources').innerHTML=D.sources.map(s=>{const log=D.status.sources?.find(x=>x.name===s.name);return '<article class="source"><strong>'+link(s.url,s.name)+'</strong><p>'+esc(log?log.status+'｜'+(log.note||''):s.mode==='manual'?'尚未建立自動查詢介面':'等待首次掃描')+'</p><p class="muted">'+esc(s.note||'公開公告連結掃描')+'</p></article>'}).join('')+(D.status.sources||[]).filter(s=>!D.sources.some(x=>x.name===s.name)).map(s=>'<article class="source"><strong>'+esc(s.name)+'</strong><p>'+esc(s.status+'｜'+(s.note||''))+'</p></article>').join('');
 $('keyword-list').innerHTML=D.topics.map(t=>'<article class="source"><strong>'+esc(t.name)+'</strong><p>'+esc(t.keywords.join('、'))+'</p></article>').join('');
-function reset(){for(const k of ['search','audience','city'])$(k).value='';$('status').value=page==='archive'?'past':'active';$('sort').value='date';topic=''}
+function reset(){offset=0;for(const k of ['search','audience','city'])$(k).value='';$('status').value=page==='archive'?'past':'active';$('sort').value='date';topic=''}
 function navigate(p){if(!info[p])return;page=p;reset();render()}
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.hasAttribute('data-page'))navigate(b.dataset.page);
   if(b.hasAttribute('data-topic')){page='courses';reset();topic=b.dataset.topic;render()}
+  if(b.dataset.turn){offset+=Number(b.dataset.turn);render();$('course-view').scrollIntoView({block:'start'});return}
   if(b.dataset.save){const id=b.dataset.save;saved.has(id)?saved.delete(id):saved.add(id);try{localStorage.setItem('ark-saved',JSON.stringify([...saved]))}catch{}render()}
   if(b.dataset.detail)detail(b.dataset.detail);
   if(b.dataset.action==='reset'){reset();render()}
 });
 for(const id of ['search','audience','city','status','sort'])$(id).addEventListener(id==='search'?'input':'change',()=>{
+  offset=0;
   if(id==='status'&&page==='archive'&&$('status').value!=='past')page='courses';
   render();
 });

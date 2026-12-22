@@ -1,7 +1,28 @@
 [
- {"name":"教育部 AI人才方舟計畫","url":"https://pads.moe.edu.tw/","mode":"links"},
- {"name":"全國教師在職進修資訊網","url":"https://www4.inservice.edu.tw/","mode":"manual","note":"互動式研習搜尋尚未驗證自動化介面；可從官網查詢，或使用選配搜尋 API 搜尋已索引的公開課程。"},
- {"name":"臺中市教育局研習公告","url":"https://tc.edu.tw/page/6ea0d0a0-c3e7-4485-9925-ac95271ad618?doc_term=%E7%A0%94%E7%BF%92%E8%B3%87%E8%A8%8A","mode":"links"},
- {"name":"桃園教師研習公告（龍潭高中）","url":"https://ad.lhvs.tyc.edu.tw/training/index.php","mode":"links"},
- {"name":"嘉義縣教育資訊網","url":"https://www.cyc.edu.tw/","mode":"links"}
+  {
+    "name": "教育部 AI人才方舟計畫",
+    "url": "https://pads.moe.edu.tw/",
+    "mode": "links"
+  },
+  {
+    "name": "全國教師在職進修資訊網",
+    "url": "https://www2.inservice.edu.tw/NAPP/OpenQuery.aspx",
+    "mode": "inservice",
+    "note": "直接查詢官方公開課程列表並逐頁讀取；報名狀態需查原站。"
+  },
+  {
+    "name": "臺中市教育局研習公告",
+    "url": "https://tc.edu.tw/page/6ea0d0a0-c3e7-4485-9925-ac95271ad618?doc_term=%E7%A0%94%E7%BF%92%E8%B3%87%E8%A8%8A",
+    "mode": "links"
+  },
+  {
+    "name": "桃園教師研習公告（龍潭高中）",
+    "url": "https://ad.lhvs.tyc.edu.tw/training/index.php",
+    "mode": "links"
+  },
+  {
+    "name": "嘉義縣教育資訊網",
+    "url": "https://www.cyc.edu.tw/",
+    "mode": "links"
+  }
 ]

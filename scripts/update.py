@@ -41,7 +41,7 @@ def labelled_dates(lines,pattern):
             ds=dates(line)
             if ds:return ds[0] if len(ds)==1 else ''
     return ''
-def get(url):
+def check_robots(url):
     if not valid_url(url):raise ValueError('非允許之教育/政府網域')
     p=urlparse(url);origin=f'{p.scheme}://{p.netloc}'
     if origin not in ROBOTS:
@@ -54,6 +54,9 @@ def get(url):
         except requests.RequestException:raise RuntimeError('robots.txt 連線失敗')
         ROBOTS[origin]=rp
     if not ROBOTS[origin].can_fetch(UA,url):raise RuntimeError('robots.txt 限制')
+
+def get(url):
+    check_robots(url)
     time.sleep(0.8)
     r=SESSION.get(url,timeout=15,allow_redirects=False,stream=True);r.raise_for_status()
     if 300<=r.status_code<400:raise RuntimeError('來源重導向需調整網址')
@@ -63,7 +66,10 @@ def get(url):
         data.extend(chunk)
         if len(data)>2_500_000:raise RuntimeError('頁面過大')
     return BeautifulSoup(bytes(data),'html.parser')
+def non_course(title):
+    return bool(re.search(r"講師名單|師資名單|錄取名單|得獎名單|核銷|成果報告", title))
 def page_record(title,url,source,soup,topics):
+    if non_course(title):return None
     for tag in soup.select('script,style,nav,footer,header,aside'):tag.decompose()
     body=(soup.select_one('article') or soup.select_one('main') or soup.body or soup)
     lines=[s.strip() for s in body.stripped_strings if s.strip()]
@@ -89,10 +95,27 @@ def page_record(title,url,source,soup,topics):
     return {'id':hashlib.sha256(url.encode()).hexdigest()[:16],'title':title[:250],'topics':tags,'start':start,'end':'','deadline':deadline,'published':published,'first_seen':TODAY,'city':city,'format':'待確認','audience':audience,'organizer':'','code':code.group(1) if code else '', 'hours':'','confidence':'自動發現・請查核','sources':[{'name':source,'url':url}],'registration':registration,'note':'自動擷取的單一日期可能不代表所有場次；多場次、附件及未確認欄位請查看原公告。'}
 def merge(records,new):
     for old in records:
+        if old.get('code') and new.get('code') and old['code'] != new['code']:
+            continue
         same_url=any(s['url']==new['sources'][0]['url'] for s in old['sources'])
         # Prefer exact date + same code, or exact normalized title/date. Never merge different sessions.
         same_session=bool(new.get('start') and old.get('start')==new['start'] and ((new.get('code') and new['code']==old.get('code')) or norm(new['title'])==norm(old['title'])))
-        if same_url or same_session:
+        official_code=bool(new.get('official') and new.get('code') and old.get('code')==new['code'])
+        if same_url or same_session or official_code:
+            if new.get('official'):
+                first=old.get('first_seen') or new['first_seen']
+                ident=old.get('id') or new['id']
+                deadline=old.get('deadline','')
+                if old.get('start') != new['start']:deadline=''
+                all_sources={x['url']:x for x in new['sources']+old['sources']}
+                all_topics=sorted(set(old['topics']+new['topics']))
+                old.update(new)
+                old.update(id=ident,first_seen=first,deadline=deadline,sources=list(all_sources.values()),topics=all_topics)
+                return
+            if old.get('official'):
+                old['topics']=sorted(set(old['topics']+new['topics']))
+                if not same_url:old['sources'].extend(new['sources'])
+                return
             old['topics']=sorted(set(old['topics']+new['topics']))
             if not same_url:old['sources'].extend(new['sources'])
             if old.get('confidence','').startswith('自動'):
@@ -110,14 +133,26 @@ def search_api(topic):
 def main():
     topics,sources,records=read('topics'),read('sources'),read('courses')
     log=[];candidates={}; seen={s['url'] for c in records for s in c['sources'] if not c.get('confidence','').startswith('自動')}
+    # Do not mistake administrative notices for bookable courses.
+    records=[c for c in records if c.get('code') or not non_course(c.get('title',''))]
+    from search_inservice import search_public_courses
+    official=[]
+    try:
+        official, official_logs=search_public_courses(topics, lambda title:matches(title,topics), check_robots)
+        log.extend(official_logs)
+        for c in official:merge(records,c)
+    except Exception as e:
+        log.append({'name':'全國教師在職進修資訊網','status':'查詢失敗','note':f'{type(e).__name__}: {str(e)[:160]}'})
+    log.append({'name':'全國教師在職進修資訊網','status':'本次同步摘要','note':f'本次取得 {len(official)} 筆不重複官方課程；各關鍵字完整度見下方。'})
     for src in sources:
+        if src['mode']=='inservice':continue
         if src['mode']=='manual':
             log.append({'name':src['name'],'status':'手動查詢','note':src.get('note','')});continue
         try:
             soup=get(src['url']);n=0
             for a in soup.select('a[href]'):
                 title=a.get_text(' ',strip=True);url=urljoin(src['url'],a['href']).split('#')[0]
-                if valid_url(url) and url!=src['url'] and EVENT.search(title) and matches(title,topics):
+                if valid_url(url) and url!=src['url'] and not non_course(title) and EVENT.search(title) and matches(title,topics):
                     candidates[url]=(title,src['name']);n+=1
             log.append({'name':src['name'],'status':'列表連線成功','note':f'符合標題的候選 {n} 筆；不代表完整清單'})
         except Exception as e:log.append({'name':src['name'],'status':'連線失敗或受限','note':type(e).__name__})
@@ -139,6 +174,6 @@ def main():
             if new:merge(records,new);ok+=1
         except Exception:fail+=1
     write('courses',records)
-    write('status',{'last_run':NOW.strftime('%Y-%m-%d %H:%M')+'（臺灣）','mode':'scheduled','sources':log,'note':f'候選 {len(candidates)} 筆；讀取並整理 {ok} 筆；詳情讀取失敗 {fail} 筆。保留先前資料，不將未擷取到的資料視為不存在。'})
+    write('status',{'last_run':NOW.strftime('%Y-%m-%d %H:%M')+'（臺灣）','mode':'scheduled','sources':log,'note':f'全教網本次取得 {len(official)} 筆不重複官方課程；其他來源候選 {len(candidates)} 筆；讀取並整理 {ok} 筆；詳情讀取失敗 {fail} 筆。保留先前資料，不將未擷取到的資料視為不存在。'})
     print(f'Candidates {len(candidates)}, processed {ok}, failed {fail}')
 if __name__=='__main__':main()
