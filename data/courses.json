@@ -121,10 +121,10 @@
     "closed": true
   },
   {
-    "id": "19a68575afe5e670",
-    "title": "檢送教育部「中小學數位素養教育推廣計畫」更新A3數位素養增能研習講師名單1份，詳如說明，請查照。",
+    "id": "60196548b9560163",
+    "title": "教師數位教學培訓",
     "topics": [
-      "series"
+      "digital_general"
     ],
     "start": "",
     "end": "",
@@ -140,8 +140,8 @@
     "confidence": "自動發現・請查核",
     "sources": [
       {
-        "name": "臺中市教育局研習公告",
-        "url": "https://tc.edu.tw/page/6ea0d0a0-c3e7-4485-9925-ac95271ad618/news-content?id=255758"
+        "name": "教育部 AI人才方舟計畫",
+        "url": "https://pads.moe.edu.tw/teacher_list.php"
       }
     ],
     "registration": "",
