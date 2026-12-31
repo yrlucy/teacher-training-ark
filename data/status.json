@@ -1,11 +1,11 @@
 {
-  "last_run": "2026-12-31 00:41（臺灣）",
+  "last_run": "2026-12-31 12:15（臺灣）",
   "mode": "scheduled",
   "sources": [
     {
       "name": "全國教師在職進修資訊網",
       "status": "未查詢／來源限制",
-      "note": "robots.txt 連線失敗"
+      "note": "robots.txt 限制"
     },
     {
       "name": "全國教師在職進修資訊網",
@@ -24,8 +24,8 @@
     },
     {
       "name": "桃園教師研習公告（龍潭高中）",
-      "status": "連線失敗或受限",
-      "note": "RuntimeError"
+      "status": "列表連線成功",
+      "note": "符合標題的候選 0 筆；不代表完整清單"
     },
     {
       "name": "嘉義縣教育資訊網",
